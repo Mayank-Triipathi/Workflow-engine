@@ -1,339 +1,577 @@
+<img width="1465" height="583" alt="image" src="https://github.com/user-attachments/assets/37e67619-ec30-42cc-949f-2d6888ae5969" />
+
 Chapter 1
+Introduction and User Perspective
 Workflow Engine
-A Dynamic Workflow Automation Platform Built with React, Node.js, MySQL, Redis, BullMQ and Docker
+A Dynamic Workflow Automation Platform Built with Node.js, React, MySQL, Redis, Docker and BullMQ
 
+Modern businesses perform thousands of repetitive operations every day.
 
+A customer signs up.
+A payment is completed.
+An order is shipped.
+A report is generated.
+An email is sent.
+A webhook is triggered.
 
+Behind every one of these actions lies a workflow.
 
+Most workflow automation platforms provide a collection of predefined workflows that users can configure. While this approach is convenient, it is also restrictive because the platform determines what can and cannot be automated.
 
+This project follows a completely different philosophy.
 
+Instead of providing fixed workflows, it provides a workflow execution engine capable of executing workflows that users create themselves.
 
+The platform acts as an execution runtime rather than a collection of hardcoded automations.
 
+Users design workflows visually, connect multiple execution steps, define execution order, configure parameters, and execute them on demand.
 
+The engine interprets the workflow definition at runtime and executes every step dynamically.
 
+This architecture makes the system flexible, scalable, and easily extensible for future integrations.
 
+Why This Project Exists
 
+Every organization eventually reaches a point where repetitive work begins consuming valuable engineering time.
 
+Consider a few common scenarios.
 
-Project Banner
+A company wants to
 
-Replace this section with a hero image or animated GIF.
+Send an email whenever a user registers.
+Notify Slack when an order is placed.
+Generate invoices after successful payments.
+Call external APIs after database updates.
+Schedule recurring reports.
+Chain multiple services together.
 
-<p align="center">
-    <img src="docs/images/banner.png" width="100%">
-</p>
-Overview
+Traditionally developers write custom code for every automation.
 
-Workflow Engine is a dynamic workflow automation platform that allows users to create, configure, and execute custom workflows without modifying backend code.
+That approach creates several problems.
 
-Unlike traditional automation platforms that expose a limited set of predefined workflows, this project provides a generic execution engine capable of interpreting workflow definitions stored in the database and executing them dynamically at runtime.
+Every new automation requires development effort.
+Logic becomes tightly coupled with business services.
+Changes require redeployment.
+Scaling execution becomes difficult.
+Monitoring becomes complicated.
 
-The platform separates workflow definition from workflow execution, making it highly extensible, reusable, and scalable.
+This project solves these issues by separating workflow definition from workflow execution.
 
-Instead of hardcoding business logic, workflows become data.
+Instead of writing new code for every business process, users define workflows through the dashboard while the execution engine handles the execution.
 
-The execution engine simply interprets that data.
-
-This architecture enables developers to build new automation pipelines through the user interface rather than writing additional backend code.
-
-Why This Project?
-
-Modern applications perform thousands of repetitive operations.
-
-Examples include
-
-Sending welcome emails
-Triggering webhooks
-Calling third party APIs
-Waiting for scheduled delays
-Generating reports
-Processing background jobs
-Synchronizing data between systems
-
-Most companies solve these problems by writing dedicated code for every automation.
-
-Although functional, this approach introduces several drawbacks.
-
-Problem	Traditional Systems
-New automation requires coding	✅
-Redeployment required	✅
-Logic tightly coupled	✅
-Difficult to scale	✅
-Hard to monitor	✅
-
-This project solves these limitations by introducing a generic execution engine.
-
-Instead of writing new code, users define workflows through the dashboard while the backend executes them dynamically.
+The result is a reusable automation platform capable of supporting virtually unlimited workflow combinations.
 
 Core Philosophy
 
-The guiding principle behind this project is simple.
+The system follows one simple principle.
 
-The backend should never know the workflow beforehand.
+The application should never know the workflow beforehand.
 
-Instead, the backend only understands how to execute individual step types.
+Instead,
 
-Everything else is driven by the database.
+Users create workflows.
 
-User creates workflow
+The database stores workflow definitions.
 
-↓
+The engine reads those definitions.
 
-Workflow stored in MySQL
+Executors interpret every step.
 
-↓
+Workers execute jobs.
 
-Execution Engine loads workflow
+The workflow finishes without requiring any changes to backend logic.
 
-↓
+The backend only understands how to execute different types of steps.
 
-Engine selects executor
+It never needs to understand a specific workflow.
 
-↓
-
-Executor performs action
-
-↓
-
-Result stored
-
-↓
-
-Next step begins
-
-Because workflows are interpreted rather than hardcoded, the platform remains flexible regardless of how many workflow combinations users create.
+This makes the system data driven rather than code driven.
 
 Key Features
 Dynamic Workflow Builder
 
-Create custom workflows directly from the dashboard without changing backend code.
+Users can create completely custom workflows without modifying backend code.
+
+Each workflow consists of multiple ordered execution steps.
+
+Each step stores
+
+Step type
+Configuration
+Execution order
+Input parameters
+Output mapping
+
+The engine executes steps sequentially according to their order.
 
 Runtime Execution Engine
 
-Workflow definitions are interpreted dynamically during execution instead of being hardcoded.
+Instead of hardcoding business logic, the execution engine reads workflow definitions from the database during execution.
 
-Background Processing
+Every workflow is interpreted at runtime.
 
-Workflow execution occurs asynchronously through BullMQ workers, ensuring that API requests remain fast and responsive.
+This allows completely different workflows to use the exact same execution engine.
+
+Queue Based Processing
+
+Workflow executions are not processed directly inside API requests.
+
+Instead,
+
+API
+
+↓
+
+Redis Queue
+
+↓
+
+Worker
+
+↓
+
+Execution Engine
+
+↓
+
+Executors
+
+↓
+
+Database
+
+This architecture prevents long running requests while enabling asynchronous execution.
+
+Reliable Execution
+
+The platform is designed around reliability.
+
+Execution progress is continuously stored.
+
+Failures are logged.
+
+Every execution has its own context.
+
+Individual step status is tracked.
+
+Recovery becomes significantly easier compared to synchronous execution.
 
 Modular Executors
 
-Each step type has its own executor.
+Each workflow step is executed by a dedicated executor.
 
-Adding support for a new action requires creating only a new executor without modifying the execution engine.
+Examples include
+
+Delay
+HTTP Request
+Database Query
+Email
+Future integrations
+
+Adding a new step only requires creating another executor.
+
+The core engine never changes.
+
+This follows the Open Closed Principle.
 
 Transaction Safe Operations
 
-Workflow creation, deletion, and updates are protected by SQL transactions, guaranteeing database consistency.
+Workflow creation, deletion, updates and step modifications use database transactions.
 
-Dockerized Environment
+Either every operation succeeds or the database automatically rolls back to its previous consistent state.
 
-The entire platform runs through Docker Compose with isolated containers for
+This guarantees data consistency.
+
+Dockerized Deployment
+
+The complete platform runs inside Docker containers.
+
+Services include
 
 Frontend
 Backend
 MySQL
 Redis
 
-allowing a one-command project startup.
+A single Docker Compose file starts the complete application.
+
+No manual dependency installation is required.
 
 Technology Stack
 Layer	Technology
-Frontend	React + Vite
+Frontend	React
+Build Tool	Vite
 Styling	Tailwind CSS
-Backend	Node.js + Express
+Backend	Node.js
+Framework	Express.js
 Database	MySQL
-Queue	BullMQ
 Cache	Redis
+Queue	BullMQ
 ORM	Sequelize
 Authentication	JWT
 Containerization	Docker
 Orchestration	Docker Compose
-High Level Architecture
-```mermaid
-flowchart TD
+<img width="607" height="756" alt="image" src="https://github.com/user-attachments/assets/bf35467d-d108-4265-9898-302fed8b5800" />
 
-A[React Dashboard]
+<img width="289" height="613" alt="image" src="https://github.com/user-attachments/assets/397b06ab-cdd5-4c7c-a86d-be74b7665dda" />
 
-B[Express Server]
 
-C[Authentication APIs]
+Each directory has a single responsibility.
 
-D[Workflow APIs]
+Backend handles execution.
 
-E[Execution APIs]
+Frontend handles visualization.
 
-F[Service Layer]
+Database stores definitions.
 
-G[Repository Layer]
+Redis manages execution queues.
 
-H[(MySQL)]
+Workers process jobs.
 
-I[(Redis Queue)]
+Executors perform actual work.
 
-J[BullMQ Worker]
+Client Journey
 
-K[Workflow Engine]
+The following illustrates how a user interacts with the platform from beginning to end.
 
-L[Dynamic Executors]
+Open Dashboard
 
-M[Workflow Results]
+        │
 
-A --> B
+        ▼
 
-B --> C
-B --> D
-B --> E
+Create Workflow
 
-C --> F
-D --> F
-E --> F
+        │
 
-F --> G
+        ▼
 
-G --> H
+Give Workflow Name
 
-F --> I
+        │
 
-I --> J
+        ▼
 
-J --> K
+Add Execution Steps
 
-K --> L
+        │
 
-L --> M
+        ▼
 
-M --> H
-```
+Configure Every Step
 
-GitHub renders this as a proper architecture diagram.
+        │
 
-Folder Structure
-workflow-engine/
+        ▼
 
-├── backend
-│   ├── config
-│   ├── controllers
-│   ├── engine
-│   ├── executors
-│   ├── middleware
-│   ├── models
-│   ├── queues
-│   ├── repositories
-│   ├── routes
-│   ├── services
-│   ├── utils
-│   └── workers
-│
-├── frontend
-│   ├── public
-│   └── src
-│       ├── assets
-│       ├── components
-│       ├── hooks
-│       ├── pages
-│       ├── services
-│       └── utils
-│
-├── docker-compose.yml
-├── Dockerfile
-└── README.md
+Save Workflow
+
+        │
+
+        ▼
+
+Execute Workflow
+
+        │
+
+        ▼
+
+Monitor Execution
+
+        │
+
+        ▼
+
+View Step Results
+
+        │
+
+        ▼
+
+Execution Completed
+
+The user never interacts with queues, workers, Redis, or executors directly.
+
+Those components remain completely hidden behind the user interface.
+
+User Journey in Detail
+Step 1
+
+The user opens the dashboard.
+
+The dashboard displays all previously created workflows together with execution statistics.
+
+The user can
+
+Create workflows
+Edit workflows
+Delete workflows
+Execute workflows
+View execution history
+Step 2
+
+The user creates a new workflow.
+
+A workflow represents an automation process.
+
+Initially it contains no execution steps.
+
+Step 3
+
+The user starts adding steps.
+
+Each step represents one executable action.
+
+For every step the user configures
+
+Name
+Type
+Order
+Configuration
+Parameters
+
+The platform stores this information in the database.
+
+No backend code changes occur.
+
+Step 4
+
+The workflow is saved.
+
+The backend validates
+
+Workflow structure
+Step ordering
+Required fields
+Configuration integrity
+
+After validation, the workflow becomes available for execution.
+
+Step 5
+
+The user clicks Execute.
+
+At this moment the workflow is not executed immediately.
+
+Instead,
+
+The API validates the request.
+
+Creates a workflow run.
+
+Stores execution metadata.
+
+Pushes a job into Redis.
+
+Returns immediately to the client.
+
+This keeps the application responsive regardless of workflow complexity.
+
+Step 6
+
+A worker receives the queued job.
+
+The worker starts the execution engine.
+
+The engine
+
+Loads workflow definition
+Loads workflow steps
+Creates execution context
+Starts sequential execution
+Step 7
+
+Every step is executed.
+
+The engine identifies the executor responsible for that step type.
+
+Example
+
+Delay Step
+
+↓
+
+Delay Executor
+
+↓
+
+Wait
+
+↓
+
+Return Success
+HTTP Step
+
+↓
+
+HTTP Executor
+
+↓
+
+Call External API
+
+↓
+
+Store Response
+
+Every executor follows the same interface, allowing the engine to remain completely generic.
+
+Step 8
+
+After every successful execution,
+
+Progress is stored.
+
+Status is updated.
+
+Execution metadata is recorded.
+
+Logs are generated.
+
+The engine then proceeds to the next step.
+
+Step 9
+
+After the final step,
+
+The workflow status changes to Completed.
+
+The execution summary becomes available on the dashboard.
+
+Users can inspect
+
+Execution duration
+Step status
+Logs
+Outputs
+Errors if any occurred
+End to End Workflow
+User
+
+ │
+
+ ▼
+
+React Dashboard
+
+ │
+
+ ▼
+
+REST API
+
+ │
+
+ ▼
+
+Create Execution Record
+
+ │
+
+ ▼
+
+Push Job To Redis
+
+ │
+
+ ▼
+
+BullMQ Queue
+
+ │
+
+ ▼
+
+Worker Picks Job
+
+ │
+
+ ▼
+
+Workflow Engine
+
+ │
+
+ ▼
+
+Load Workflow
+
+ │
+
+ ▼
+
+Execute Step 1
+
+ │
+
+ ▼
+
+Execute Step 2
+
+ │
+
+ ▼
+
+Execute Step 3
+
+ │
+
+ ▼
+
+Store Results
+
+ │
+
+ ▼
+
+Complete Execution
+
+ │
+
+ ▼
+
+Dashboard Updates
 Screenshots
-Dashboard
 
-Insert dashboard screenshot here.
+Replace the placeholders below with screenshots once the UI is finalized.
+
+Dashboard
+<img width="1128" height="367" alt="image" src="https://github.com/user-attachments/assets/17fe2576-dd77-4a07-aab2-ba6753acee5b" />
 
 Workflow Builder
+<img width="1124" height="385" alt="image" src="https://github.com/user-attachments/assets/dd749086-f041-4fca-a38c-660218fab3ea" />
+<img width="1121" height="393" alt="image" src="https://github.com/user-attachments/assets/6d1dc563-1f19-4b6e-9d3e-a079bf9ad15f" />
 
-Insert workflow builder screenshot here.
+Run Details
+<img width="1105" height="685" alt="image" src="https://github.com/user-attachments/assets/27386b18-d769-4e85-a4e5-b4d213d91c5a" />
+<img width="1116" height="881" alt="image" src="https://github.com/user-attachments/assets/87e0786e-c51b-4276-8da5-80f0a2501678" />
 
-Workflow Details
+What Makes This Project Different
 
-Insert workflow details screenshot here.
+Most automation platforms expose a fixed collection of workflows.
 
-Execution History
+This project exposes an execution engine.
 
-Insert execution history screenshot here.
+That distinction fundamentally changes the architecture.
 
-User Journey
-```mermaid
-journey
-title User Journey
+Instead of building automations one by one, the project builds a reusable system capable of executing any workflow that conforms to its execution model.
 
-section Dashboard
-Open Dashboard: 5: User
+The engine is generic.
 
-Create Workflow: 5: User
+Executors are modular.
 
-Configure Steps: 5: User
+The database defines behavior.
 
-Save Workflow: 5: User
+Redis enables asynchronous execution.
 
-Execute Workflow: 5: User
+Workers provide scalability.
 
-Monitor Progress: 5: User
+Docker ensures reproducible deployments.
 
-View Results: 5: User
-```
-End to End Workflow
-```mermaid
-sequenceDiagram
+Together, these components form a production-oriented workflow automation platform that is extensible, maintainable, and designed with modern backend architecture principles.
 
-participant U as User
+What's Next
 
-participant R as React
+Now that we've explored the project from the user's perspective, the next chapter dives into the infrastructure that powers it.
 
-participant A as Express API
-
-participant Q as BullMQ
-
-participant W as Worker
-
-participant E as Engine
-
-participant DB as MySQL
-
-U->>R: Click Execute
-
-R->>A: POST /execute
-
-A->>DB: Create Workflow Run
-
-A->>Q: Push Job
-
-A-->>R: 202 Accepted
-
-Q->>W: Deliver Job
-
-W->>E: Start Execution
-
-E->>DB: Load Workflow
-
-loop Each Step
-
-E->>E: Select Executor
-
-E->>DB: Store Result
-
-end
-
-E->>DB: Mark Completed
-```
-What Makes This Project Different?
-
-Most workflow platforms provide predefined automations that users configure.
-
-This project instead provides a reusable execution engine capable of interpreting and executing arbitrary workflows defined by users.
-
-The backend is unaware of individual workflows. It simply executes step types based on the workflow definition stored in the database.
-
-This data-driven architecture offers several advantages:
-
-Flexibility: New workflows require no backend changes.
-Extensibility: New step types can be added with new executors.
-Scalability: BullMQ workers can be scaled horizontally.
-Maintainability: Clear separation of concerns through service, repository, and execution layers.
-Reliability: Transactional database operations and asynchronous processing improve robustness.
-Next Chapter
-
-The next chapter explores the infrastructure that powers the Workflow Engine. It explains why Docker and Docker Compose were chosen, how containers communicate over Docker networks, why Redis and MySQL run in separate containers, the role of volumes and initialization scripts, startup ordering, port mapping, and how the complete application can be launched with a single command.
+We will examine how Docker, Docker Compose, networking, volumes, Redis, MySQL, and container orchestration work together to create a fully reproducible development environment and why each infrastructure decision was made.
