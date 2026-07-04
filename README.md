@@ -575,3 +575,387 @@ What's Next
 Now that we've explored the project from the user's perspective, the next chapter dives into the infrastructure that powers it.
 
 We will examine how Docker, Docker Compose, networking, volumes, Redis, MySQL, and container orchestration work together to create a fully reproducible development environment and why each infrastructure decision was made.
+
+Chapter 2
+Docker & Infrastructure
+2.1 Why Docker?
+
+📌 Figure 2.1 Project Deployment Without Docker vs With Docker
+
+Before Docker, running a software project required every developer to manually install and configure all dependencies on their local machine.
+
+For this project, a developer would need to install
+
+Node.js
+npm
+MySQL
+Redis
+BullMQ dependencies
+Environment variables
+Database schema
+Required ports
+Project dependencies
+
+Although this process seems manageable for a single developer, it quickly becomes problematic as the project grows.
+
+Different operating systems, Node.js versions, Redis versions, MySQL configurations, or environment settings can all introduce inconsistencies. A project that works perfectly on one machine may fail on another simply because of differences in the development environment.
+
+Docker eliminates these inconsistencies by packaging an application together with everything it needs to run.
+
+Each service executes inside an isolated container that contains its own runtime, libraries, dependencies, and configuration.
+
+Instead of configuring every dependency manually, developers only need Docker installed on their machine.
+
+Running a single command starts the complete application with an identical environment every time.
+
+This ensures consistency across development, testing, and production.
+
+2.2 Why Docker Compose?
+
+📌 Figure 2.2 Docker Compose Architecture
+
+Docker is responsible for running individual containers.
+
+However, this project is not a single application.
+
+It consists of multiple independent services working together.
+
+The platform contains
+
+React Frontend
+Express Backend
+MySQL Database
+Redis
+BullMQ Worker
+
+Running these containers manually would require multiple commands.
+
+docker run ...
+docker run ...
+docker run ...
+docker run ...
+docker run ...
+
+Additionally, every container would need
+
+Network configuration
+Environment variables
+Port mappings
+Restart policies
+Dependency ordering
+Volume mappings
+
+Managing this manually becomes difficult and error-prone.
+
+Docker Compose solves this problem by allowing the complete infrastructure to be defined declaratively inside a single docker-compose.yml file.
+
+Starting the platform requires only
+
+docker compose up
+
+Docker Compose automatically
+
+Creates the network
+Builds images
+Starts containers
+Mounts volumes
+Connects services
+Resolves container names
+Applies restart policies
+
+As a result, the entire application behaves as a single deployable unit.
+
+2.3 Multi Container Architecture
+
+📌 Figure 2.3 Multi Container Architecture
+
+The application is composed of four primary containers.
+
+<img width="211" height="212" alt="image" src="https://github.com/user-attachments/assets/8ae4ff57-fe8d-4ec2-8c68-23179b5ec5e2" />
+
+
+Each container is responsible for a single concern.
+
+Frontend Container
+
+Hosts the React application and provides the graphical interface through which users create and manage workflows.
+
+Responsibilities
+
+Dashboard
+Workflow Builder
+Execution History
+API Communication
+Backend Container
+
+Hosts the Express application.
+
+Responsibilities
+
+Authentication
+Workflow APIs
+Execution APIs
+Business Logic
+Database Operations
+MySQL Container
+
+Stores all persistent application data.
+
+Responsibilities
+
+Users
+Workflows
+Steps
+Workflow Runs
+Step Executions
+Redis Container
+
+Acts as an in-memory message broker.
+
+Responsibilities
+
+Queue storage
+Background jobs
+Worker communication
+
+Redis ensures API requests remain fast by moving long-running tasks to background workers.
+
+Worker
+
+Consumes BullMQ jobs from Redis and executes workflow steps asynchronously.
+
+Responsibilities
+
+Execute queued workflows
+Update execution status
+Store results
+Handle failures
+2.4 Container Communication
+
+📌 Figure 2.4 Docker Network Communication
+
+Docker Compose automatically creates a private bridge network.
+
+Every container joins this network.
+
+Instead of using IP addresses, containers communicate using service names.
+
+For example
+
+Frontend
+
+↓
+
+http://backend:5000
+
+↓
+
+Backend
+
+↓
+
+mysql
+
+↓
+
+redis
+
+Inside Docker,
+
+The backend never connects to
+
+localhost
+
+Instead it connects to
+
+mysql
+
+because Docker's internal DNS automatically resolves container names.
+
+This greatly simplifies networking.
+
+2.5 Why 0.0.0.0?
+
+📌 Figure 2.5 Container Networking
+
+When an application starts, it must decide which network interface it should listen on.
+
+If Express starts using
+
+localhost
+
+the server becomes accessible only inside its own container.
+
+No other container can reach it.
+
+Instead, Express starts with
+
+app.listen(PORT, "0.0.0.0")
+
+The address 0.0.0.0 instructs the application to listen on all available network interfaces inside the container.
+
+This allows
+
+Docker port mapping
+Frontend communication
+Worker communication
+Health checks
+
+Without binding to 0.0.0.0, external requests would fail even if ports were correctly mapped.
+
+2.6 Volumes
+
+📌 Figure 2.6 Docker Volume Mapping
+
+Containers are ephemeral.
+
+If a MySQL container is deleted, everything stored inside the container filesystem disappears.
+
+To preserve database contents, Docker volumes are used.
+
+MySQL Container
+
+↓
+
+Volume
+
+↓
+
+Persistent Storage
+
+Volumes ensure that
+
+Database survives container recreation
+Data survives image updates
+Local development remains persistent
+
+Without volumes, every restart would recreate an empty database.
+
+2.7 Why mysql_data?
+
+The project defines a named volume called mysql_data.
+
+volumes:
+  mysql_data:
+
+This volume stores MySQL database files outside the container.
+
+Benefits include
+
+Persistent storage
+Automatic reuse
+Faster container recreation
+Safe upgrades
+
+Deleting the MySQL container does not delete the database.
+
+Only removing the volume permanently erases the data.
+
+2.8 Why init.sql?
+
+📌 Figure 2.7 Database Initialization
+
+When MySQL starts for the first time, Docker automatically executes SQL files placed inside
+
+/docker-entrypoint-initdb.d/
+
+The project uses this mechanism to initialize the database.
+
+The initialization script creates
+
+Database
+Tables
+Constraints
+Indexes
+Seed data (if required)
+
+Because initialization happens automatically, new developers never need to manually import SQL files.
+
+The database is ready immediately after the containers start.
+
+2.9 Startup Order
+
+📌 Figure 2.8 Container Startup Sequence
+
+The startup process follows a dependency chain.
+
+MySQL
+
+↓
+
+Redis
+
+↓
+
+Backend
+
+↓
+
+Worker
+
+↓
+
+Frontend
+
+The backend depends on MySQL and Redis.
+
+The worker depends on Redis.
+
+The frontend depends on the backend.
+
+Docker Compose uses depends_on to respect these dependencies during container startup.
+
+However, depends_on only guarantees startup order—it does not guarantee that a service is fully initialized and ready to accept connections. For production systems, health checks are typically added to ensure dependent services wait until databases and caches are actually ready.
+
+2.10 Port Mapping
+
+📌 Figure 2.9 Docker Port Mapping
+
+Each container exposes an internal port.
+
+Docker maps those ports to the host machine.
+
+Container	Internal Port	Host Port
+Frontend	5173	5173
+Backend	5000	5000
+MySQL	3306	3306
+Redis	6379	6379
+
+This mapping allows services running inside isolated containers to be accessed from the host machine during development.
+
+For example:
+
+Visiting http://localhost:5173 opens the React frontend.
+The frontend communicates with the backend at http://localhost:5000.
+The backend connects internally to mysql:3306 and redis:6379 using Docker's internal network rather than localhost.
+2.11 Running the Project
+
+Once Docker Desktop is running and the repository has been cloned, launching the entire platform requires only a few commands.
+
+git clone <repository-url>
+cd workflow-engine
+docker compose up --build
+
+Docker Compose will:
+
+Build the frontend and backend images.
+Create the Docker network.
+Create the persistent mysql_data volume (if it does not already exist).
+Start the MySQL and Redis containers.
+Start the backend service.
+Start the BullMQ worker.
+Start the React frontend.
+
+After the containers are healthy, the application is ready to use.
+
+Infrastructure Summary
+
+The infrastructure layer is designed around four key principles:
+
+Isolation: Each service runs in its own container with its own dependencies.
+Reproducibility: Every developer runs the exact same environment using Docker Compose.
+Persistence: Docker volumes ensure database data survives container recreation.
+Scalability: The decoupled architecture allows services such as workers to be scaled independently in the future.
+Next Chapter
+
+The next chapter explores the Backend Architecture, covering how requests flow through controllers, services, repositories, queues, workers, the execution engine, and dynamic executors, ultimately explaining the complete lifecycle of a workflow execution from API request to completion.
