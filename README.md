@@ -959,3 +959,231 @@ Scalability: The decoupled architecture allows services such as workers to be sc
 Next Chapter
 
 The next chapter explores the Backend Architecture, covering how requests flow through controllers, services, repositories, queues, workers, the execution engine, and dynamic executors, ultimately explaining the complete lifecycle of a workflow execution from API request to completion.
+
+Chapter 3
+Backend Architecture
+
+The backend is the core of the Workflow Engine. It handles authentication, workflow management, execution requests, database operations, and background processing. The architecture follows a layered design where each layer has a single responsibility, making the system modular, maintainable, and scalable.
+
+3.1 Backend Architecture
+
+📌 Figure 3.1 Backend Architecture
+
+The backend consists of the following major components:
+
+Routes – Define API endpoints.
+Controllers – Handle incoming requests and responses.
+Services – Contain business logic.
+Repositories – Interact with the database.
+Queue Layer – Pushes execution jobs to Redis.
+Workers – Consume jobs from the queue.
+Workflow Engine – Executes workflows.
+Executors – Execute individual workflow steps.
+3.2 Request Lifecycle
+
+📌 Figure 3.2 API Request Flow
+
+Whenever a client sends a request:
+
+The request reaches an API route.
+The controller validates the request.
+The service performs business logic.
+The repository interacts with MySQL.
+The response is returned to the client.
+
+For workflow execution, the service pushes a job into Redis instead of executing it immediately.
+
+3.3 Repository Pattern
+
+📌 Figure 3.3 Repository Layer
+
+The project follows the Repository Pattern, where all database queries are isolated inside repository classes.
+
+This provides:
+
+Separation of concerns
+Cleaner business logic
+Easier testing
+Better maintainability
+
+Controllers never execute SQL queries directly.
+
+3.4 Queue Layer
+
+📌 Figure 3.4 Queue Architecture
+
+Workflow execution is asynchronous.
+
+Instead of executing workflows during an HTTP request, the backend:
+
+Creates a workflow run.
+Stores execution details.
+Pushes a job into a BullMQ queue.
+Returns an immediate response to the client.
+
+This keeps the API fast and responsive.
+
+3.5 Worker Layer
+
+📌 Figure 3.5 Worker Flow
+
+Workers continuously listen to Redis for new jobs.
+
+When a job arrives, the worker:
+
+Retrieves the workflow.
+Starts the execution engine.
+Updates execution status.
+Stores results.
+Marks the workflow as completed or failed.
+
+Workers can run independently from the API server, allowing horizontal scaling.
+
+3.6 Workflow Engine
+
+📌 Figure 3.6 Workflow Execution Engine
+
+The Workflow Engine is responsible for executing workflows.
+
+Its responsibilities include:
+
+Loading workflow definitions.
+Sorting steps by execution order.
+Selecting the appropriate executor.
+Passing execution context.
+Recording step results.
+Handling failures.
+
+The engine is generic and works with any workflow stored in the database.
+
+3.7 Dynamic Executors
+
+📌 Figure 3.7 Executor Architecture
+
+Each workflow step is executed by a dedicated executor.
+
+Examples include:
+
+Delay Executor
+HTTP Request Executor
+Database Query Executor
+Email Executor
+
+Adding a new step type only requires implementing a new executor without changing the engine itself, following the Open/Closed Principle.
+
+3.8 Execution Context
+
+📌 Figure 3.8 Execution Context
+
+The execution context stores information shared across workflow steps, such as:
+
+Workflow ID
+Run ID
+Current step
+Previous step outputs
+Execution status
+
+Executors use this context to access data produced by earlier steps.
+
+3.9 Failure Handling
+
+📌 Figure 3.9 Failure Handling Flow
+
+If a step fails:
+
+The failure is logged.
+The workflow status is updated.
+The remaining steps are skipped (or handled based on future retry logic).
+The client can view the error from the execution history.
+
+This ensures failures are isolated and traceable.
+
+3.10 Backend Design Principles
+
+The backend is built around several key principles:
+
+Layered Architecture for separation of concerns.
+Repository Pattern for database abstraction.
+Asynchronous Processing using BullMQ and Redis.
+Modular Executors for extensibility.
+Transactional Operations for data consistency.
+Scalable Workers for handling increased workloads.
+
+These principles make the backend reliable, maintainable, and easy to extend.
+
+Backend Summary
+
+The backend is designed as a modular execution platform rather than a collection of hardcoded business processes. By combining layered architecture, asynchronous job processing, dynamic workflow execution, and reusable executors, the system can efficiently execute user-defined workflows while remaining scalable and maintainable.
+
+Next Chapter
+
+The next chapter explores the Database Design, covering the ER diagram, table relationships, transactions, indexing strategy, query optimization, and the data model that powers the Workflow Engine.
+
+Chapter 4
+Database Design
+
+This chapter explains the database architecture that powers the Workflow Engine. It covers the ER diagram, table relationships, primary and foreign keys, UUID-based identification, JSON storage for step configurations and outputs, transaction management, and indexing strategies. It also discusses how transactions ensure data consistency during workflow creation, step modifications, and deletions, along with query optimization techniques used to improve performance.
+
+Topics Covered
+
+ER Diagram
+Database Schema
+Table Relationships
+UUID Strategy
+Foreign Keys
+JSON Columns
+Transactions
+Rollback & Commit
+Workflow Ordering
+Indexing
+Query Optimization
+Chapter 5
+Frontend Architecture
+
+This chapter focuses on the React frontend and how users interact with the Workflow Engine. It explains the application's folder structure, component hierarchy, state management, API communication, and routing. It also walks through the complete user journey, from creating a workflow to monitoring its execution through the dashboard.
+
+Topics Covered
+
+React Architecture
+Folder Structure
+Component Tree
+Dashboard
+Workflow Builder
+Execution History
+API Integration
+State Management
+User Flow
+UI Design Decisions
+Chapter 6
+Deep Dive
+
+This chapter explores the advanced engineering concepts behind the project. It explains how the system handles execution reliability, idempotency, dynamic executor selection, execution context management, and future scalability. It also discusses architectural decisions that make the platform production-ready and capable of supporting distributed execution in the future.
+
+Topics Covered
+
+Recovery Mechanism
+Idempotency
+Execution Context
+Dynamic Executors
+Performance Optimizations
+Horizontal Scaling
+Worker Scaling
+Future Kubernetes Support
+Architectural Decisions
+Chapter 7
+Developer Guide
+
+This chapter serves as a complete guide for developers who want to run, understand, or extend the project. It includes installation instructions, environment variable configuration, common troubleshooting steps, future improvements, design decisions, and interview questions based on the project. It also highlights lessons learned during development and suggests possible extensions for future versions.
+
+Topics Covered
+
+Installation
+Environment Variables
+Running the Project
+Common Errors
+Troubleshooting
+Design Decisions
+Future Improvements
+Interview Questions
+Lessons Learned
+Possible Extensions
